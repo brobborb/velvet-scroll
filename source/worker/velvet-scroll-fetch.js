@@ -52,7 +52,10 @@ export default {
       const len = +r.headers.get('Content-Length') || 0;
       if(len > MAX) return new Response('Too large', {status:413, headers:h});
       const out = new Headers(h);
-      for(const k of ['Content-Type', 'Content-Length', 'Content-Disposition']) if(r.headers.get(k)) out.set(k, r.headers.get(k));
+      // when the library compressed its answer (Project Gutenberg's catalogue, say), fetch has already unpacked it, so the
+      // library's Content-Length is for the packed size and would cut the file short: leave it out then
+      const packed = !!r.headers.get('Content-Encoding');
+      for(const k of ['Content-Type', 'Content-Length', 'Content-Disposition']) if(r.headers.get(k) && !(packed && k === 'Content-Length')) out.set(k, r.headers.get(k));
       out.set('X-Final-URL', target.href); out.set('Cache-Control', cat && r.ok ? 'public, max-age=86400' : 'no-store');
       return new Response(r.body, {status:r.status, headers:out});
     }

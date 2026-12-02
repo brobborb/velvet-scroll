@@ -1747,7 +1747,7 @@ const PG = (() => {
   function trim(text){
     const out = []; let head = null, I = {};
     for(const r of csv(text)){
-      if(!head){ head = r; r.forEach((k, i) => I[k.trim()] = i); if(I['Text#'] === undefined || I.Title === undefined) throw new Error('not the catalogue'); continue; }
+      if(!head){ head = r; r.forEach((k, i) => I[k.replace(/^\ufeff/, '').trim()] = i); if(I['Text#'] === undefined || I.Title === undefined) throw new Error('not the catalogue'); continue; }
       if(r.length < 4 || (I.Type !== undefined && r[I.Type] !== 'Text')) continue;
       const id = +r[I['Text#']]; if(!id) continue;
       const title = (r[I.Title] || '').replace(/\s*[\r\n]+\s*/g, ': ').replace(/\s+/g, ' ').trim(); if(!title) continue;
@@ -1765,10 +1765,11 @@ const PG = (() => {
   }
   const net = url => IS_EXT || !FETCHER ? fetch(url, {credentials:'omit'}) : fetch(FETCHER + '/?url=' + encodeURIComponent(url), {credentials:'omit'});
   async function download(onProgress){
-    let last = null;
+    const why = [];   // what happened at each address, shown if none works
     for(const url of SRC){
+      const where = new URL(url).hostname.replace(/^www\./, '') + (url.endsWith('.gz') ? '' : ' (csv)');
       try{
-        const r = await net(url); if(!r.ok){ last = new Error('http ' + r.status); continue; }
+        const r = await net(url); if(!r.ok){ why.push(where + ': ' + r.status); continue; }
         const total = +r.headers.get('content-length') || 0, rd = r.body.getReader(), parts = []; let got = 0;
         for(;;){ const {done, value} = await rd.read(); if(done) break; parts.push(value); got += value.length; onProgress && onProgress(got, total); }
         const blob = new Blob(parts), head = new Uint8Array(await blob.slice(0, 2).arrayBuffer());
@@ -1778,9 +1779,10 @@ const PG = (() => {
         const list = trim(text); ts = Date.now(); rows = index(list);
         try{ const c = await caches.open(CACHE); await c.put(KEY, new Response(JSON.stringify({ts, rows:list}), {headers:{'Content-Type':'application/json'}})); }catch(e){}
         LS.set('pgTs', ts); return true;
-      }catch(e){ last = e; }
+      }catch(e){ why.push(where + ': ' + (e.message || e.name || 'failed')); }
     }
-    throw last || new Error('no catalogue');
+    console.warn('Gutenberg catalogue:', why.join(' · '));
+    throw new Error(why.join(' · ') || 'no catalogue');
   }
   async function ensure(onProgress){
     if(loading) return loading;
@@ -1859,7 +1861,7 @@ async function pgLoad(){
     });
     prog.hidden = true; pgShow();
   }catch(e){
-    prog.hidden = true; $('#pgAsk').hidden = false; $('#pgMain').hidden = true;
+    prog.hidden = true; $('#pgAsk').hidden = false; $('#pgMain').hidden = true; $('#pgWhy').textContent = e.message || '';
     toast('Couldn’t download the list of books. Check your connection and try again.');
   }
 }
