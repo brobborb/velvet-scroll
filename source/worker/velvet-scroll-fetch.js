@@ -7,6 +7,8 @@
 
    It only fetches from the libraries listed in HOSTS, only for velvetscroll.net and the beta site, only GET, and
    only files up to 300 MB. Nothing is stored or logged by the Worker: the book passes straight through.
+   The one exception is Project Gutenberg's public list of its books (its catalogue, updated weekly): Cloudflare keeps
+   a copy for a day, so readers share one download instead of each fetching it from Gutenberg.
 
    Setting it up (no settings needed): Cloudflare → Workers & Pages → Create → Create Worker → name it
    velvet-scroll-fetch → Deploy → Edit code → replace everything with this file → Deploy.
@@ -14,7 +16,7 @@
    it; the DNS record is an AAAA 100:: placeholder, proxied). That address is FETCHER in source/bookroll.html. */
 
 const ORIGINS = ['https://velvetscroll.net', 'https://www.velvetscroll.net', 'https://brobborb.github.io'];
-const HOSTS = ['gutenberg.org', 'gutenberg.net.au', 'e-book.au', 'arxiv.org', 'fadedpage.com', 'wikisource.org',
+const HOSTS = ['gutenberg.org', 'pglaf.org', 'gutenberg.net.au', 'e-book.au', 'arxiv.org', 'fadedpage.com', 'wikisource.org',
   'ws-export.wmcloud.org', 'archive.org',
   'oapen.org', 'zenodo.org', 'europepmc.org', 'plos.org', 'hal.science', 'archives-ouvertes.fr', 'osf.io',
   // Find details: the book databases and their covers, for any the website can't read directly
@@ -22,6 +24,8 @@ const HOSTS = ['gutenberg.org', 'gutenberg.net.au', 'e-book.au', 'arxiv.org', 'f
   // references: Crossref, for filling in a DOI's details
   'crossref.org'];
 const MAX = 300 * 1024 * 1024;
+// Project Gutenberg's catalogue files (pg_catalog.csv and .csv.gz): cached at Cloudflare for a day
+const isCatalogue = u => /(^|\.)(gutenberg\.org|pglaf\.org)$/.test(u.hostname) && /\/cache\/epub\/feeds\/pg_catalog\.csv(\.gz)?$/.test(u.pathname);
 const allowedHost = h => HOSTS.some(d => h === d || h.endsWith('.' + d));
 
 function headers(origin){
@@ -41,13 +45,15 @@ export default {
     // follow redirects ourselves, so every step stays within the listed libraries
     for(let hop = 0; hop < 6; hop++){
       if(target.protocol !== 'https:' && target.protocol !== 'http:' || !allowedHost(target.hostname)) return new Response('Not a supported library', {status:403, headers:h});
-      const r = await fetch(target.href, {redirect:'manual', headers:{'User-Agent':'VelvetScroll/1.0 (+https://velvetscroll.net; one book for one reader)', Accept:'*/*'}});
+      const cat = isCatalogue(target);
+      const r = await fetch(target.href, {redirect:'manual', headers:{'User-Agent':'VelvetScroll/1.0 (+https://velvetscroll.net; one book for one reader)', Accept:'*/*'},
+        ...(cat ? {cf:{cacheEverything:true, cacheTtl:86400}} : {})});
       if(r.status >= 300 && r.status < 400 && r.headers.get('Location')){ target = new URL(r.headers.get('Location'), target); continue; }
       const len = +r.headers.get('Content-Length') || 0;
       if(len > MAX) return new Response('Too large', {status:413, headers:h});
       const out = new Headers(h);
       for(const k of ['Content-Type', 'Content-Length', 'Content-Disposition']) if(r.headers.get(k)) out.set(k, r.headers.get(k));
-      out.set('X-Final-URL', target.href); out.set('Cache-Control', 'no-store');
+      out.set('X-Final-URL', target.href); out.set('Cache-Control', cat && r.ok ? 'public, max-age=86400' : 'no-store');
       return new Response(r.body, {status:r.status, headers:out});
     }
     return new Response('Too many redirects', {status:508, headers:h});

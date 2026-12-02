@@ -31,6 +31,7 @@
       <div id="addMenu" class="addmenu" role="menu" hidden>
         <button role="menuitem" id="addFilesItem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/></svg>Choose files on this device…</button>
         <button role="menuitem" id="urlOpen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></svg>From a web address…</button>
+        <button role="menuitem" id="pgOpen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5C6.5 4 9.5 4 12 6c2.5-2 5.5-2 8-.5V19c-2.5-1.5-5.5-1.5-8 .5-2.5-2-5.5-2-8-.5z"/><path d="M12 6v13.5"/></svg>Free books from Project Gutenberg…</button>
         <button role="menuitem" id="artOpen" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h11l3 3v13H5z"/><path d="M8 9h8M8 12.5h8M8 16h5"/></svg>Save a web article…</button>
       </div>
     </div>
@@ -568,6 +569,27 @@
     <div class="urlrow"><input id="artUrl" type="url" inputmode="url" placeholder="https://…" aria-label="Article web address" autocomplete="off"><button class="btn primary" id="artGo">Save</button></div>
     <p class="hint" id="artSt" role="status"></p>
     <p class="hint">On a page you’re reading, you can also save it with the Velvet Scroll button in the browser toolbar, or by right-clicking the page.</p>
+  </div>
+</div>
+
+<div id="pgDlg" class="modal" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="pgH">
+    <header class="sh-head"><h2 id="pgH">Free books from Project Gutenberg</h2><button class="btn" id="pgClose">Close</button></header>
+    <div id="pgAsk" class="pgask">
+      <p class="hint">Search more than 75,000 free books, mostly classics whose copyright has ended.</p>
+      <ul class="nvinfo">
+        <li><strong>A small download once a week.</strong> <span id="pgWhere">Velvet Scroll downloads Project Gutenberg’s list of its books (about 5 MB) from its official mirror, through velvetscroll.net.</span> Your browser keeps the list, so searching is instant and works offline.</li>
+        <li><strong>Your searches stay on this device.</strong> Only the book you choose is downloaded.</li>
+        <li><strong>Check the copyright where you live.</strong> Project Gutenberg’s books are free in the United States, but a few are still under copyright in other countries, including Australia.</li>
+      </ul>
+      <div class="row"><button class="btn primary" id="pgGo">Download the list</button></div>
+    </div>
+    <div id="pgMain" class="pgmain" hidden>
+      <div class="pgbar"><input id="pgQ" type="search" placeholder="Search by title or author" aria-label="Search Project Gutenberg by title or author" autocomplete="off" enterkeyhint="search"><select id="pgLang" aria-label="Language"></select></div>
+      <progress id="gutProg" class="urlprog" hidden></progress>
+      <p class="hint" id="pgSt" role="status" aria-live="polite"></p>
+      <div id="pgRes" class="pgres"></div>
+    </div>
   </div>
 </div>
 
